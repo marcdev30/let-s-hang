@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo, useCallback } from "react";
 import {
   Calendar,
   MapPin,
@@ -11,128 +11,248 @@ import {
   Megaphone,
   Save,
   Rocket,
-  Sparkles,
-  Star,
-  Heart,
   ImageIcon,
   LinkIcon,
   Speaker,
 } from "lucide-react";
 import { useCreateEvent } from "./hooks/useCreateEvent";
 
+// Constants
+const INITIAL_FORM_STATE = {
+  name: "",
+  phone: "",
+  date: "",
+  location: "",
+  cost: "",
+  description: "",
+  capacity: "",
+};
+
+const STYLE_CLASSES = {
+  inputField:
+    "w-full bg-transparent text-white placeholder-white/60 outline-none",
+  container: "bg-black/30 rounded-xl p-4",
+  divider: "border-t border-white/20",
+  button:
+    "flex items-center gap-2 bg-gray-300/50 text-white/80 px-4 py-2 rounded-xl hover:bg-black/40 transition",
+};
+
+/**
+ * Input field component with icon support
+ * @param {Object} props
+ * @param {React.ReactNode} props.icon - Icon to display
+ * @param {string} props.placeholder - Input placeholder text
+ * @param {Function} props.onChange - Change handler
+ */
+function Field({ icon, placeholder, onChange }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="text-white/70">{icon}</span>
+      <input
+        type="text"
+        placeholder={placeholder}
+        onChange={(e) => onChange?.(e.target.value)}
+        className={STYLE_CLASSES.inputField}
+      />
+    </div>
+  );
+}
+
+/**
+ * Action button component
+ * @param {Object} props
+ * @param {string} props.label - Button label
+ * @param {Function} props.onClick - Click handler
+ */
+function ActionButton({ label, onClick }) {
+  return (
+    <button
+      type="button"
+      className={STYLE_CLASSES.button}
+      onClick={onClick}
+      aria-label={label}
+    >
+      <Plus size={16} />
+      {label}
+    </button>
+  );
+}
+
 export default function App() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [showText, setShowText] = useState(true);
   const [backgroundImage, setBackgroundImage] = useState("");
   const [saved, setSaved] = useState(false);
+  const [form, setForm] = useState(INITIAL_FORM_STATE);
 
   const createEvent = useCreateEvent();
-
-  const [form, setForm] = useState({
-    name: "",
-    phone: "",
-    date: "",
-    location: "",
-    cost: "",
-    description: "",
-  });
-
   const count = selectedIds.length;
 
-  const ACTIONS = [
-    {
-      id: "capacity",
-      label: "Add capacity",
-      appearAfter: 0,
-      render: () => (
-        <div className="bg-black/30 rounded-xl p-4">
-          <Field icon={<Plus size={16} />} placeholder="Capacity" />
-        </div>
-      ),
-    },
-    {
-      id: "gallery",
-      label: "Photo gallery",
-      appearAfter: 0,
-      render: () => (
-        <div className="bg-black/30 rounded-xl p-4 flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <span className="text-white/70">
-              <Image size={16} />
-            </span>
-            <span className="text-white/80">Photo gallery</span>
+  /**
+   * Create event action array
+   */
+  const ACTIONS = useMemo(
+    () => [
+      {
+        id: "capacity",
+        label: "Add capacity",
+        appearAfter: 0,
+        render: () => (
+          <div className={STYLE_CLASSES.container}>
+            <Field
+              icon={<Plus size={16} />}
+              placeholder="Capacity"
+              onChange={(v) => updateField("capacity", v)}
+            />
           </div>
-          <input
-            type="file"
-            multiple
-            accept="image/*"
-            className="w-full rounded-xl px-4 py-3 bg-black/30 text-white placeholder-white/70 outline-none"
-          />
-        </div>
-      ),
-    },
-    {
-      id: "links",
-      label: "Add link",
-      appearAfter: 0,
-      render: () => (
-        <div className="bg-black/30 rounded-xl p-4">
-          <Field icon={<Link2 size={16} />} placeholder="Add a link" />
-        </div>
-      ),
-    },
-    {
-      id: "privacy",
-      label: "Privacy",
-      appearAfter: 1,
-      render: () => (
-        <div className="bg-black/30 rounded-xl p-4">
-          <div className="flex items-center gap-3 mb-2">
-            <span className="text-white/70">
-              <Lock size={16} />
-            </span>
-            <span className="text-white/80">Privacy</span>
+        ),
+      },
+      {
+        id: "gallery",
+        label: "Photo gallery",
+        appearAfter: 0,
+        render: () => (
+          <div className={`${STYLE_CLASSES.container} flex flex-col gap-3`}>
+            <div className="flex items-center gap-3">
+              <span className="text-white/70">
+                <Image size={16} />
+              </span>
+              <span className="text-white/80">Photo gallery</span>
+            </div>
+            <input
+              type="file"
+              multiple
+              accept="image/*"
+              className="w-full rounded-xl px-4 py-3 bg-black/30 text-white placeholder-white/70 outline-none"
+              aria-label="Upload photos"
+            />
           </div>
-          <select className="w-full rounded-xl px-4 py-3 bg-black/30 text-white outline-none">
-            <option value="public">Public</option>
-            <option value="invite">Invite-only</option>
-          </select>
-        </div>
-      ),
-    },
-    {
-      id: "announcements",
-      label: "Announcements",
-      appearAfter: 2,
-      render: () => (
-        <div className="bg-black/30 rounded-xl p-4">
-          <div className="flex items-center gap-3 mb-2">
-            <span className="text-white/70">
-              <Megaphone size={16} />
-            </span>
-            <span className="text-white/80">Announcements</span>
+        ),
+      },
+      {
+        id: "links",
+        label: "Add link",
+        appearAfter: 0,
+        render: () => (
+          <div className={STYLE_CLASSES.container}>
+            <Field icon={<Link2 size={16} />} placeholder="Add a link" />
           </div>
-          <textarea
-            rows={3}
-            placeholder="Share announcements"
-            className="w-full rounded-xl px-4 py-3 bg-black/30 text-white placeholder-white/70 outline-none resize-none"
-          />
-        </div>
-      ),
-    },
-  ];
-
-  const visibleActions = ACTIONS.filter(
-    (a) => a.appearAfter <= count && !selectedIds.includes(a.id)
+        ),
+      },
+      {
+        id: "privacy",
+        label: "Privacy",
+        appearAfter: 1,
+        render: () => (
+          <div className={STYLE_CLASSES.container}>
+            <div className="flex items-center gap-3 mb-2">
+              <span className="text-white/70">
+                <Lock size={16} />
+              </span>
+              <span className="text-white/80">Privacy</span>
+            </div>
+            <select
+              className="w-full rounded-xl px-4 py-3 bg-black/30 text-white outline-none"
+              aria-label="Select privacy setting"
+            >
+              <option value="public">Public</option>
+              <option value="invite">Invite-only</option>
+            </select>
+          </div>
+        ),
+      },
+      {
+        id: "announcements",
+        label: "Announcements",
+        appearAfter: 2,
+        render: () => (
+          <div className={STYLE_CLASSES.container}>
+            <div className="flex items-center gap-3 mb-2">
+              <span className="text-white/70">
+                <Megaphone size={16} />
+              </span>
+              <span className="text-white/80">Announcements</span>
+            </div>
+            <textarea
+              rows={3}
+              placeholder="Share announcements"
+              className="w-full rounded-xl px-4 py-3 bg-black/30 text-white placeholder-white/70 outline-none resize-none"
+              aria-label="Event announcements"
+            />
+          </div>
+        ),
+      },
+    ],
+    []
   );
 
-  function handleSelect(id) {
-    setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-  }
+  const visibleActions = useMemo(
+    () =>
+      ACTIONS.filter(
+        (a) => a.appearAfter <= count && !selectedIds.includes(a.id)
+      ),
+    [ACTIONS, count, selectedIds]
+  );
 
-  function updateField(key, value) {
+  /**
+   * Handle action selection
+   */
+  const handleSelect = useCallback((id) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  }, []);
+
+  /**
+   * Update form field
+   */
+  const updateField = useCallback((key, value) => {
     setForm((f) => ({ ...f, [key]: value }));
-  }
+  }, []);
+
+  /**
+   * Handle file upload for background image
+   */
+  const handleFileUpload = useCallback((e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const imageUrl = event.target?.result;
+        const panel = document.getElementById("leftPanel");
+        if (panel && typeof imageUrl === "string") {
+          panel.style.backgroundImage = `url(${imageUrl})`;
+          panel.style.backgroundSize = "cover";
+          panel.style.backgroundPosition = "center";
+          panel.style.backgroundRepeat = "no-repeat";
+          setBackgroundImage(imageUrl);
+          setShowText(false);
+        }
+      } catch (error) {
+        console.error("Error loading image:", error);
+      }
+    };
+    reader.onerror = () => {
+      console.error("Error reading file");
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
+  /**
+   * Handle form submission
+   */
+  const handleSubmit = useCallback(
+    async (e) => {
+      e.preventDefault();
+      try {
+        await createEvent(form);
+        setSaved(true);
+      } catch (error) {
+        console.error("Error creating event:", error);
+      }
+    },
+    [form, createEvent]
+  );
 
   return (
     <div
@@ -159,19 +279,23 @@ export default function App() {
         </div>
       </nav>
       <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          await createEvent(form);
-          setSaved(true);
-          console.log("Event draft created", form);
-        }}
+        onSubmit={handleSubmit}
         className="w-full max-w-6xl mt-12 grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10"
       >
         {/* LEFT PANEL */}
         <div className="flex flex-col gap-4">
           <section
             id="leftPanel"
-            className="relative aspect-square bg-linear-to-br from-pink-400 to-purple-400 rounded-3xl p-6 flex flex-col justify-between shadow-xl bg-cover bg-center bg-no-repeat"
+            className="relative aspect-square bg-linear-to-br from-pink-400 to-purple-400 rounded-3xl p-6 flex flex-col justify-between shadow-xl bg-cover bg-center bg-no-repeat cursor-pointer transition-opacity hover:opacity-90"
+            onClick={() => document.getElementById("fileInput").click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                document.getElementById("fileInput").click();
+              }
+            }}
+            aria-label="Click to change background image"
           >
             <div className="flex-1 flex items-center justify-center">
               {showText && (
@@ -197,23 +321,8 @@ export default function App() {
             id="fileInput"
             accept="image/*"
             style={{ display: "none" }}
-            onChange={(e) => {
-              const file = e.target.files[0];
-              if (file) {
-                const reader = new FileReader();
-                reader.onload = (event) => {
-                  const imageUrl = event.target.result;
-                  const panel = document.getElementById("leftPanel");
-                  panel.style.backgroundImage = `url(${imageUrl})`;
-                  panel.style.backgroundSize = "cover";
-                  panel.style.backgroundPosition = "center";
-                  panel.style.backgroundRepeat = "no-repeat";
-                  setBackgroundImage(imageUrl);
-                  setShowText(false);
-                };
-                reader.readAsDataURL(file);
-              }
-            }}
+            onChange={handleFileUpload}
+            aria-label="Upload background image"
           />
         </div>
         {/* RIGHT PANEL */}
@@ -341,32 +450,5 @@ export default function App() {
         </section>
       </form>
     </div>
-  );
-}
-
-function Field({ icon, placeholder, onChange }) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="text-white/70">{icon}</span>
-      <input
-        type="text"
-        placeholder={placeholder}
-        onChange={(e) => onChange?.(e.target.value)}
-        className="w-full bg-transparent text-white placeholder-white/60 outline-none"
-      />
-    </div>
-  );
-}
-
-function ActionButton({ label, onClick }) {
-  return (
-    <button
-      type="button"
-      className="flex items-center gap-2 bg-gray-300/50 text-white/80 px-4 py-2 rounded-xl hover:bg-black/40 transition"
-      onClick={onClick}
-    >
-      <Plus size={16} />
-      {label}
-    </button>
   );
 }
