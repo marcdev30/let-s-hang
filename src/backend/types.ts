@@ -3,6 +3,7 @@ export type EventDraft = {
   phone?: string;
   date?: string;
   location?: string;
-  cost?: number;
+  cost?: string;
   description?: string;
+  capacity?: string;
 };

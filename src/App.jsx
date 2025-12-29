@@ -18,11 +18,24 @@ import {
   LinkIcon,
   Speaker,
 } from "lucide-react";
+import { useCreateEvent } from "./hooks/useCreateEvent";
 
 export default function App() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [showText, setShowText] = useState(true);
   const [backgroundImage, setBackgroundImage] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  const createEvent = useCreateEvent();
+
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    date: "",
+    location: "",
+    cost: "",
+    description: "",
+  });
 
   const count = selectedIds.length;
 
@@ -117,6 +130,10 @@ export default function App() {
     setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
   }
 
+  function updateField(key, value) {
+    setForm((f) => ({ ...f, [key]: value }));
+  }
+
   return (
     <div
       className="min-h-screen flex items-center justify-center p-6 relative backdrop-blur-md"
@@ -132,7 +149,7 @@ export default function App() {
     >
       <div className="absolute inset-0 backdrop-blur-lg bg-gradient-to-b from-pink-300/30 via-purple-300/30 to-indigo-500/30 pointer-events-none" />
       {/* NAVBAR */}
-      <nav className="absolute top-0 inset-x-0 z-10">
+      <nav className="fixed top-0 inset-x-0 z-10">
         <div className="max-w-6xl mx-auto px-6 py-4">
           <div className="flex items-center">
             <span className="text-white text-2xl font-semibold">
@@ -141,7 +158,15 @@ export default function App() {
           </div>
         </div>
       </nav>
-      <form className="w-full max-w-6xl mt-12 grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          await createEvent(form);
+          setSaved(true);
+          console.log("Event draft created", form);
+        }}
+        className="w-full max-w-6xl mt-12 grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10"
+      >
         {/* LEFT PANEL */}
         <div className="flex flex-col gap-4">
           <section
@@ -197,6 +222,8 @@ export default function App() {
           <input
             type="text"
             placeholder="Name your event"
+            value={form.name}
+            onChange={(e) => updateField("name", e.target.value)}
             className="w-full text-4xl font-semibold bg-transparent text-white placeholder-white/60 outline-none"
           />
           {/* PHONE */}
@@ -205,25 +232,37 @@ export default function App() {
               <Field
                 icon={<Save size={16} />}
                 placeholder="Enter phone number to save the draft"
+                onChange={(v) => updateField("phone", v)}
               />
             </div>
             <ArrowRight className="text-white/70 shrink-0" size={18} />
           </div>
           {/* DETAILS */}
           <div className="bg-black/30 rounded-xl p-4 flex flex-col gap-4">
-            <Field icon={<Calendar size={16} />} placeholder="Date and time" />
+            <Field
+              icon={<Calendar size={16} />}
+              placeholder="Date and time"
+              onChange={(v) => updateField("date", v)}
+            />
             <div className="border-t border-white/20" />
-            <Field icon={<MapPin size={16} />} placeholder="Location" />
+            <Field
+              icon={<MapPin size={16} />}
+              placeholder="Location"
+              onChange={(v) => updateField("location", v)}
+            />
             <div className="border-t border-white/20" />
             <Field
               icon={<DollarSign size={16} />}
               placeholder="Cost per person"
+              onChange={(v) => updateField("cost", v)}
             />
           </div>
           {/* DESCRIPTION */}
           <textarea
-            placeholder="Describe your event"
             rows={3}
+            placeholder="Describe your event"
+            value={form.description}
+            onChange={(e) => updateField("description", e.target.value)}
             className="w-full rounded-xl px-4 py-3 bg-black/30 text-white placeholder-white/70 outline-none resize-none"
           />
           {/* DYNAMIC INPUTS (appear below description) */}
@@ -297,7 +336,7 @@ export default function App() {
             className="mt-auto bg-gradient-to-r bg-gray-300/20 text-green-300 font-semibold py-3 rounded-2xl hover:opacity-90 transition flex flex-col items-center justify-center"
           >
             <Rocket size={18} />
-            Go live
+            {saved ? "Saved!" : "Go live"}
           </button>
         </section>
       </form>
@@ -305,13 +344,14 @@ export default function App() {
   );
 }
 
-function Field({ icon, placeholder }) {
+function Field({ icon, placeholder, onChange }) {
   return (
     <div className="flex items-center gap-3">
       <span className="text-white/70">{icon}</span>
       <input
         type="text"
         placeholder={placeholder}
+        onChange={(e) => onChange?.(e.target.value)}
         className="w-full bg-transparent text-white placeholder-white/60 outline-none"
       />
     </div>
